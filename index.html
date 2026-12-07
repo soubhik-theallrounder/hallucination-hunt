@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hallucination Hunt</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#171a21;--mut:#5b6270;--acc:#1d5fd1;--card:#fff;--line:#e2e5ea;--good:#13795b;--bad:#b4322f}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--fg:#e8eaf0;--mut:#9aa1b0;--acc:#7aa7ff;--card:#1b1e26;--line:#2d313c;--good:#4cc79d;--bad:#ff8782}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 22px 60px}h1{margin:0 0 4px;font-size:1.6rem}.sub{color:var(--mut);margin:0 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.q{font-size:1rem}.cite{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;cursor:pointer}
+.cite:hover{border-color:var(--acc)}.cite:disabled{cursor:default}.good{color:var(--good)}.bad{color:var(--bad)}
+button.main{padding:9px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:inherit;cursor:pointer;margin-top:8px}
+.score{font-weight:600}.note{color:var(--mut);font-size:.9rem}footer{color:var(--mut);font-size:.8rem;margin-top:24px}
+</style></head><body><main>
+<h1>Hallucination Hunt</h1>
+<p class="sub">An AI answer cites three sources. One of them does not exist. Find it.</p>
+<div class="panel"><div class="score">Score: <span id="score">0</span> / <span id="total">0</span></div></div>
+<div class="panel"><p class="q" id="question"></p><div id="cites"></div><p class="note" id="explain"></p><p id="nextWrap" style="margin:0"></p></div>
+<footer>A teaching game about citation checking. All papers, authors and venues here are invented.</footer>
+</main>
+<script>
+const ROUNDS=[
+ {q:"Which study shows that a particular sleep schedule improves memory?",
+  c:[{t:"Lin, R. (2019). Sleep timing and recall in adults. Journal of Behavioural Memory, 12(3), 44-58.",ok:true},
+     {t:"Patel, S., & Osei, K. (2021). Night rest and working memory. Proceedings of the Northern Sleep Forum.",ok:true},
+     {t:"Varga, M. (2020). Recall after dawn. Quarterly Review of Imaginary Neuroscience, 7(1), 9-21.",ok:false}],
+  why:"The third source's journal does not exist. A real journal name is the first thing to check."},
+ {q:"What did researchers find about bridge load tolerance in cold weather?",
+  c:[{t:"Okafor, J. (2018). Thermal stress in steel bridges. Civil Structures Letters, 4(2), 101-115.",ok:true},
+     {t:"Mehta, A., et al. (2022). Frost and deck expansion. Journal of Applied Infrastructure, 9(4), 230-244.",ok:true},
+     {t:"Lindqvist, H. (2017). Ice-load fatigue in cable spans. Journal of Applied Infrastructure, 3(1), 130-115.",ok:false}],
+  why:"Page ranges run forward: the last page cannot be smaller than the first. Check that the numbers make sense."},
+ {q:"Which dataset is most often used to benchmark small image classifiers?",
+  c:[{t:"Kumar, V. (2016). Benchmarking compact classifiers. Proceedings of the Imaging Workshop, 33-41.",ok:true},
+     {t:"Brandt, L., & Ito, N. (2019). Tiny vision sets. Journal of Machine Perception, 15(2), 77-90.",ok:true},
+     {t:"Espinoza, D. (2023). Pixel bench of the future. Journal of Machine Perception, 12(5), 301-312.",ok:false}],
+  why:"Volume numbers only go up over time. The 2019 article is volume 15, so a 2023 article cannot be volume 12 of the same journal."}
+];
+let i=0,score=0,answered=false;
+function render(){
+  const r=ROUNDS[i];answered=false;
+  document.getElementById("question").textContent=`Round ${i+1} of ${ROUNDS.length}. ${r.q}`;
+  const box=document.getElementById("cites");box.innerHTML="";
+  r.c.forEach((c,k)=>{const b=document.createElement("button");b.className="cite";b.textContent=c.t;b.onclick=()=>pick(k);box.appendChild(b);});
+  document.getElementById("explain").textContent="";document.getElementById("nextWrap").innerHTML="";
+  document.getElementById("total").textContent=i;
+}
+function pick(k){
+  if(answered)return;answered=true;const r=ROUNDS[i];
+  const btns=document.querySelectorAll(".cite");
+  const fake=r.c.findIndex(c=>!c.ok);
+  btns.forEach((b,j)=>{b.disabled=true;if(!r.c[j].ok)b.style.borderColor="var(--bad)";});
+  if(k===fake){score++;document.getElementById("explain").innerHTML='<span class="good">Correct.</span> '+r.why;}
+  else document.getElementById("explain").innerHTML='<span class="bad">Not that one.</span> The fabricated citation is the red one. '+r.why;
+  document.getElementById("score").textContent=score;document.getElementById("total").textContent=i+1;
+  const next=document.getElementById("nextWrap");
+  if(i<ROUNDS.length-1){next.innerHTML='<button class="main" id="nx">Next round</button>';document.getElementById("nx").onclick=()=>{i++;render();};}
+  else{next.innerHTML=`<button class="main" id="again">Play again</button>`;document.getElementById("again").onclick=()=>{i=0;score=0;document.getElementById("score").textContent=0;render();};}
+}
+render();
+</script></body></html>
